@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Stock Prediction Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: white;
+}
+
+/* HEADER */
+.header {
+    text-align: center;
+    padding: 40px 20px;
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(10px);
+}
+.header h1 { font-size: 42px; margin: 0; color: #7dd3fc; }
+.header p { margin-top: 8px; color: #cbd5e1; }
+
+/* MAIN CONTAINER */
+.container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+}
+
+/* CARD */
+.card {
+    background: rgba(255,255,255,0.08);
+    padding: 20px;
+    border-radius: 15px;
+    margin-top: 20px;
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: 0.3s;
+}
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+
+/* Buttons */
+button {
+    padding: 12px 20px;
+    background: linear-gradient(135deg,#9333ea,#c084fc);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    margin-top: 12px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: 0.3s;
+    font-weight: 600;
+}
+button:hover {
+    background: linear-gradient(135deg,#7e22ce,#e879f9);
+    transform: translateY(-1px);
+}
+
+/* Select + Input */
+select, input {
+    padding: 12px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    width: 250px;
+    color: white;
+}
+
+.select-row {
+    display: flex; gap: 20px; flex-wrap: wrap;
+}
+
+/* Graph Box */
+.graph-box {
+    background: rgba(255,255,255,0.05);
+    padding: 15px;
+    border-radius: 15px;
+    margin-top: 15px;
+}
+
+/* Summary Box */
+.summary-box {
+    background: rgba(255,255,255,0.12);
+    padding: 15px;
+    border-radius: 12px;
+    border-left: 5px solid #a855f7;
+    margin-top: 10px;
+}
+
+/* Company Info */
+.company-box {
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    border-radius: 10px;
+    border-left: 4px solid #38bdf8;
+    margin-top: 15px;
+}
+.company-box p { margin: 4px 0; }
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <h1>AI Stock Prediction Dashboard</h1>
+    <p>Analyze Trends • Identify Risk • Predict Future</p>
+</div>
+
+<div class="container">
+
+    <!-- SELECT COMPANY -->
+    <div class="card">
+        <h2>📌 Select Company / Upload CSV</h2>
+
+        <div class="select-row">
+            <select id="companySelect" onchange="showCompanyInfo()">
+                <option value="NFLX">Netflix (NFLX)</option>
+                <option value="AAPL">Apple (AAPL)</option>
+                <option value="TSLA">Tesla (TSLA)</option>
+                <option value="GOOGL">Google (GOOGL)</option>
+            </select>
+
+            <input type="file" id="csvUpload" accept=".csv">
+        </div>
+
+        <div id="companyInfo" class="company-box">
+            <p><b>Company:</b> Netflix</p>
+            <p>Netflix is a global OTT streaming platform.</p>
+            <p><b>Sector:</b> Entertainment • Technology</p>
+        </div>
+
+        <button onclick="loadHistoricChart()">Load Stock Chart</button>
+    </div>
+
+    <!-- HISTORIC CHART -->
+    <div class="card">
+        <h2>📈 Past 5-Year Stock Trend </h2>
+        <div class="graph-box">
+            <canvas id="historicChart"></canvas>
+        </div>
+    </div>
+
+    <!-- PREDICTION -->
+    <div class="card">
+        <h2>🔮 Predict Future Stock Prices</h2>
+
+        <select id="futureRange">
+            <option value="30">Next 30 Days</option>
+            <option value="180">Next 6 Months</option>
+            <option value="365">Next 1 Year</option>
+            <option value="730">Next 2 Years</option>
+            <option value="1825">Next 5 Years</option>
+        </select>
+
+        <button onclick="predictFuture()">Predict Future</button>
+        <div id="summary" class="summary-box" style="display:none;"></div>
+    </div>
+
+    <!-- FUTURE CHART -->
+    <div class="card">
+        <h2>📉 Future Prediction Chart</h2>
+        <div class="graph-box">
+            <canvas id="futureChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+
+
+<!-- JAVASCRIPT -->
+<script>
+let historicChart, futureChart;
+
+/* COMPANY INFORMATION */
+function showCompanyInfo() {
+    const comp = document.getElementById("companySelect").value;
+    let info = {
+        NFLX: ["Netflix", "OTT Streaming Platform", "Entertainment • Technology"],
+        AAPL: ["Apple Inc", "iPhone, Mac, Wearables", "Technology • Electronics"],
+        TSLA: ["Tesla Motors", "Electric Vehicles", "Automobile • Clean Energy"],
+        GOOGL: ["Google (Alphabet)", "Search Engine & AI", "Tech • AI • Cloud"]
+    };
+
+    document.getElementById("companyInfo").innerHTML =
+        `<p><b>Company:</b> ${info[comp][0]}</p>
+         <p>${info[comp][1]}</p>
+         <p><b>Sector:</b> ${info[comp][2]}</p>`;
+}
+
+
+
+/* LOAD HISTORICAL DATA WITH HIGHLIGHT POINTS */
+function loadHistoricChart() {
+    const ctx = document.getElementById("historicChart");
+
+    const labels = [], data = [], pointColors = [];
+
+    for (let i = 0; i < 200; i++) {
+        let price = 400 + Math.random() * 120;
+        data.push(price);
+        labels.push("Day " + (i + 1));
+
+        // Color markers
+        if (price > 490) pointColors.push("#22c55e");  // High gain
+        else if (price < 430) pointColors.push("#ef4444"); // Loss zone
+        else pointColors.push("#facc15"); // Risk/Neutral
+    }
+
+    if (historicChart) historicChart.destroy();
+
+    historicChart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Past Stock Price",
+                data: data,
+                borderColor: "#38bdf8",
+                borderWidth: 2,
+                pointRadius: 5,
+                pointBackgroundColor: pointColors,
+                tension: 0.35
+            }]
+        },
+        options: {
+            scales: {
+                x: { ticks: { color: "#cbd5e1" } },
+                y: { ticks: { color: "#cbd5e1" } }
+            }
+        }
+    });
+}
+
+
+
+/* PREDICT FUTURE PRICE */
+function predictFuture() {
+    const range = document.getElementById("futureRange").value;
+    const ctx = document.getElementById("futureChart");
+
+    const labels = [], data = [];
+
+    let startPrice = 450;
+
+    for (let i = 0; i < range; i++) {
+        startPrice += (Math.random() * 4 - 1.5);
+        data.push(startPrice);
+        labels.push("Day +" + (i + 1));
+    }
+
+    if (futureChart) futureChart.destroy();
+
+    futureChart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Predicted Price",
+                data: data,
+                borderColor: "#f472b6",
+                backgroundColor: "rgba(244,114,182,0.25)",
+                borderWidth: 2,
+                tension: 0.35,
+                fill: true
+            }]
+        },
+        options: {
+            scales: {
+                x: { ticks: { color: "#cbd5e1" } },
+                y: { ticks: { color: "#cbd5e1" } }
+            }
+        }
+    });
+
+    const change = (data[data.length - 1] - data[0]).toFixed(2);
+
+    document.getElementById("summary").style.display = "block";
+    document.getElementById("summary").innerHTML =
+        `<h3>📘 Prediction Summary</h3>
+         <p><b>Prediction range:</b> ${range} days</p>
+         <p><b>Expected change:</b> ${change > 0 ? "+" + change : change} USD</p>
+         <p><b>AI Trend:</b> ${change > 0 ? "Uptrend 📈 (Bullish)" : "Downtrend 📉 (Bearish)"}</p>
+         <p>• Risk zones and trend calculated through simulated AI model.</p>`;
+}
+</script>
+
+</body>
+</html>
